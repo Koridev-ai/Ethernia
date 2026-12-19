@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1424">
+<title>Ethernia</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar">
+  <div id="controls">
+    <button id="btn-menu" class="round" aria-label="Menú">☰</button>
+    <button id="btn-pause" class="round" aria-label="Pausar">⏸</button>
+    <button id="btn-speed" class="round" aria-label="Velocidad">×1</button>
+  </div>
+  <div id="stats">
+    <span>📅 <b id="st-year">0</b></span>
+    <span>👥 <b id="st-pop">0</b></span>
+    <span>🏘️ <b id="st-vil">0</b></span>
+    <span>👑 <b id="st-king">0</b></span>
+  </div>
+</div>
+
+<div id="ticker"></div>
+<div id="inspector"></div>
+
+<div id="toolbar">
+  <div id="toolrow">
+    <div id="cats"></div>
+    <button id="btn-brush" aria-label="Tamaño del pincel">● 3</button>
+  </div>
+  <div id="powers"></div>
+</div>
+
+<div id="menu">
+  <div class="sheet">
+    <h1>Ethernia</h1>
+    <section>
+      <h2>Nuevo mundo</h2>
+      <label>Tamaño <select id="m-size"></select></label>
+      <label>Semilla
+        <span class="seed">
+          <input id="m-seed" type="number" inputmode="numeric">
+          <button id="m-seed-random" type="button" aria-label="Semilla al azar">🎲</button>
+        </span>
+      </label>
+      <button id="m-new" class="primary">Crear mundo</button>
+    </section>
+    <section>
+      <h2>Partidas</h2>
+      <div id="m-slots"></div>
+    </section>
+    <button id="m-close" class="primary">Volver al juego</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
