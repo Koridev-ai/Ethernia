@@ -391,6 +391,13 @@ function decide(world, h, onFire) {
   wander(world, h, village);
 }
 
+function hasForestNeighbor(world, x, y) {
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (world.inBounds(x + dx, y + dy) && world.tiles[world.idx(x + dx, y + dy)] === 4) return true;
+  }
+  return false;
+}
+
 function finish(world, h) {
   const x = Math.floor(h.x);
   const y = Math.floor(h.y);
@@ -403,7 +410,7 @@ function finish(world, h) {
   } else if (h.task === 'wood') {
     if (TILE_DEFS[world.tiles[i]].wood) {
       h.wood += 2;
-      if (Math.random() < 0.3) world.setTile(x, y, 3);
+      if (Math.random() < 0.15 && hasForestNeighbor(world, x, y)) world.setTile(x, y, 3);
     }
   } else if (h.task === 'build') {
     const home = world.villages.get(h.villageId);
