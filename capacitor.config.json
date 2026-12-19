@@ -1,0 +1,9 @@
+{
+  "appId": "com.ethernia.game",
+  "appName": "Ethernia",
+  "webDir": "www",
+  "backgroundColor": "#0d1424",
+  "server": {
+    "androidScheme": "https"
+  }
+}
