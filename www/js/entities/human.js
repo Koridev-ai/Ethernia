@@ -14,6 +14,7 @@ export class Human {
     this.hunger = opts.hunger ?? 10 + Math.random() * 20;
     this.wood = 0;
     this.villageId = opts.villageId || 0;
+    this.buildKind = 'house';
     this.partnerId = 0;
     this.momId = opts.momId || 0;
     this.dadId = opts.dadId || 0;
