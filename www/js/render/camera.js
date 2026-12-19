@@ -31,6 +31,13 @@ export class Camera {
     this.clamp();
   }
 
+  cover() {
+    this.zoom = Math.max(this.vw, this.vh) / this.worldPx;
+    this.x = this.worldPx / 2 - this.vw / this.zoom / 2;
+    this.y = this.worldPx / 2 - this.vh / this.zoom / 2;
+    this.clamp();
+  }
+
   clamp() {
     const viewW = this.vw / this.zoom;
     const viewH = this.vh / this.zoom;
