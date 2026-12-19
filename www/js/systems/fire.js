@@ -24,7 +24,7 @@ export function updateFire(world, dt) {
       if (world.fires.has(ni) || world.isWet(ni)) continue;
       let chance = FLAMMABLE[world.tiles[ni]];
       if (world.buildings.has(ni)) chance = Math.max(chance, 0.5);
-      if (chance > 0 && Math.random() < chance * dt * 1.2) {
+      if (chance > 0 && Math.random() < chance * dt * 0.4) {
         world.fires.set(ni, 5 + Math.random() * 5);
       }
     }
