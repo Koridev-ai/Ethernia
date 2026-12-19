@@ -130,6 +130,10 @@ export function initHud(game, actions) {
   };
   $('btn-menu').onclick = openMenu;
   $('m-close').onclick = closeMenu;
+  $('m-title').onclick = () => {
+    closeMenu();
+    actions.toTitle();
+  };
   $('m-seed-random').onclick = () => {
     el.seed.value = Math.floor(Math.random() * 999999999) + 1;
   };
@@ -191,6 +195,7 @@ export function initHud(game, actions) {
   renderSpeed();
 
   return {
+    syncControls: renderSpeed,
     resetLogs() {
       lastLog = game.world ? game.world.logSeq : 0;
       el.ticker.innerHTML = '';
