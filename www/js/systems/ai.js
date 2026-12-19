@@ -81,7 +81,7 @@ function walkTo(world, h, tx, ty, speed, dt) {
   return false;
 }
 
-function findTile(world, h, radius, test) {
+function findTile(world, h, radius, test, jitter = 0) {
   const cx = Math.floor(h.x);
   const cy = Math.floor(h.y);
   let best = -1;
@@ -91,7 +91,7 @@ function findTile(world, h, radius, test) {
       if (!world.inBounds(x, y)) continue;
       const i = world.idx(x, y);
       if (!test(i)) continue;
-      const d = (x + 0.5 - h.x) ** 2 + (y + 0.5 - h.y) ** 2;
+      const d = ((x + 0.5 - h.x) ** 2 + (y + 0.5 - h.y) ** 2) * (1 + Math.random() * jitter);
       if (d < bd) {
         bd = d;
         best = i;
@@ -136,17 +136,16 @@ function flee(world, h, from) {
 }
 
 function seekFood(world, h, radius) {
-  const i = findTile(world, h, radius, (t) => world.food[t] >= 0.3);
+  const i = findTile(world, h, radius, (t) => world.food[t] >= 0.3, 0.5);
   if (i < 0) return false;
   setTarget(world, h, 'food', i);
   return true;
 }
 
-function seekEnemy(world, h, kingdom) {
-  const near = world.queryHumans(h.x, h.y, 9);
+function nearestEnemy(world, h, kingdom, x, y, radius) {
   let best = null;
   let bd = Infinity;
-  for (const m of near) {
+  for (const m of world.queryHumans(x, y, radius)) {
     if (m === h || world.kingdomOf(m) !== kingdom.war) continue;
     const d = (m.x - h.x) ** 2 + (m.y - h.y) ** 2;
     if (d < bd) {
@@ -154,6 +153,12 @@ function seekEnemy(world, h, kingdom) {
       best = m;
     }
   }
+  return best;
+}
+
+function seekEnemy(world, h, kingdom, village) {
+  let best = nearestEnemy(world, h, kingdom, h.x, h.y, 9);
+  if (!best && village && village.center) best = nearestEnemy(world, h, kingdom, village.center.x, village.center.y, 16);
   if (best) {
     h.task = 'fight';
     h.targetId = best.id;
@@ -209,7 +214,8 @@ function wander(world, h, village) {
   let cx = h.x;
   let cy = h.y;
   let r = 6;
-  if (h.hunger > 45) r = 18;
+  if (h.hunger > 80) r = 30;
+  else if (h.hunger > 45) r = 18;
   else if (village && village.center) {
     const d = Math.hypot(village.center.x - h.x, village.center.y - h.y);
     if (d > 10) {
@@ -256,8 +262,29 @@ function decide(world, h, onFire) {
   const atWar = !!(kingdom && kingdom.war);
   const soldier = h.adult && !h.female && h.age < 55 && h.hp > 35;
 
-  if (h.hunger > 80 && seekFood(world, h, 14)) return;
-  if (atWar && soldier && seekEnemy(world, h, kingdom)) return;
+  if (h.task === 'fight' && !(atWar && soldier)) {
+    h.task = 'idle';
+    h.targetId = 0;
+    h.raidVillage = 0;
+  }
+
+  const committed = h.task === 'food' || h.task === 'wood' || h.task === 'build' || h.task === 'fight' || h.task === 'flee';
+  if (committed && !(h.hunger > 80 && h.task !== 'food' && h.task !== 'flee')) return;
+
+  if (atWar && !soldier) {
+    const threat = nearestEnemy(world, h, kingdom, h.x, h.y, 5);
+    if (threat) {
+      flee(world, h, threat);
+      return;
+    }
+  }
+
+  if (h.hunger > 80) {
+    if (seekFood(world, h, 14)) return;
+    if (seekFood(world, h, 32)) return;
+    h.think = 2;
+  }
+  if (atWar && soldier && seekEnemy(world, h, kingdom, village)) return;
   if (h.hunger > 45 && seekFood(world, h, 14)) return;
 
   breed(world, h, village);
@@ -299,7 +326,9 @@ function finish(world, h) {
       if (Math.random() < 0.3) world.setTile(x, y, 3);
     }
   } else if (h.task === 'build') {
-    if (h.wood >= HUMAN.houseWood && world.canBuild(x, y)) {
+    const home = world.villages.get(h.villageId);
+    const needed = !home || home.pop >= home.houses * HUMAN.perHouse;
+    if (needed && h.wood >= HUMAN.houseWood && world.canBuild(x, y)) {
       placeHouse(world, h, x, y);
       h.wood -= HUMAN.houseWood;
     }
