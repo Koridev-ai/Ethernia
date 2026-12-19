@@ -30,8 +30,8 @@ export function serializeWorld(world) {
     time: world.time,
     nextId: world.nextId,
     tiles: toBase64(world.tiles),
-    buildings: [...world.buildings].map(([i, b]) => [i, b.villageId, Math.round(b.hp)]),
-    villages: [...world.villages.values()].map((v) => ({ id: v.id, name: v.name, kingdomId: v.kingdomId, center: v.center })),
+    buildings: [...world.buildings].map(([i, b]) => [i, b.villageId, Math.round(b.hp), b.type]),
+    villages: [...world.villages.values()].map((v) => ({ id: v.id, name: v.name, kingdomId: v.kingdomId, center: v.center, food: Math.round(v.food || 0) })),
     kingdoms: [...world.kingdoms.values()].map((k) => ({ id: k.id, name: k.name, hue: k.hue })),
     humans: world.humans.map((h) => {
       const o = {};
@@ -46,11 +46,11 @@ export function deserializeWorld(data) {
   world.time = data.time;
   world.nextId = data.nextId;
 
-  for (const [i, villageId, hp] of data.buildings) {
-    world.buildings.set(i, { type: 'house', villageId, hp });
+  for (const [i, villageId, hp, type] of data.buildings) {
+    world.buildings.set(i, { type: type || 'house', villageId, hp });
   }
   for (const v of data.villages) {
-    world.villages.set(v.id, { ...v, pop: 0, adults: 0, houses: 0, empty: 0, bare: 0 });
+    world.villages.set(v.id, { ...v, food: v.food || 0, pop: 0, adults: 0, houses: 0, farms: 0, granary: -1, empty: 0, bare: 0 });
   }
   for (const k of data.kingdoms) {
     world.kingdoms.set(k.id, {
