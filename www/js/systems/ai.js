@@ -136,7 +136,7 @@ function flee(world, h, from) {
 }
 
 function seekFood(world, h, radius) {
-  const i = findTile(world, h, radius, (t) => world.food[t] >= 0.3, 0.5);
+  const i = findTile(world, h, radius, (t) => world.food[t] >= 0.3 && TILE_DEFS[world.tiles[t]].walk, 0.5);
   if (i < 0) return false;
   setTarget(world, h, 'food', i);
   return true;
