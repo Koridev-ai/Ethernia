@@ -12,6 +12,7 @@ export function updateNature(world, dt) {
   for (let i = 0; i < total; i++) {
     const max = FOOD_MAX[tiles[i]];
     if (food[i] < max) food[i] = Math.min(max, food[i] + gain);
+    else if (food[i] > max) food[i] = max;
   }
 
   const picks = Math.ceil(total / 150);
