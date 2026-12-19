@@ -229,22 +229,34 @@ export class Renderer {
       const px = e.x * TS;
       const py = e.y * TS;
       if (e.type === 'boom') {
-        ctx.globalAlpha = 1 - p;
+        ctx.globalAlpha = (1 - p) * 0.85;
         ctx.fillStyle = '#ffb347';
         ctx.beginPath();
         ctx.arc(px, py, e.r * TS * (0.3 + p * 0.9), 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fff2b0';
         ctx.beginPath();
-        ctx.arc(px, py, e.r * TS * 0.4 * (1 - p), 0, Math.PI * 2);
+        ctx.arc(px, py, e.r * TS * 0.55 * (1 - p), 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 1 - p;
+        ctx.strokeStyle = '#ffe0a0';
+        ctx.lineWidth = 2.5 * (1 - p) + 0.5;
+        ctx.beginPath();
+        ctx.arc(px, py, e.r * TS * (0.4 + p * 1.5), 0, Math.PI * 2);
+        ctx.stroke();
         ctx.globalAlpha = 1;
       } else if (e.type === 'rain') {
-        ctx.globalAlpha = 0.7 * (1 - p * 0.5);
-        ctx.strokeStyle = '#9ec9ff';
-        ctx.lineWidth = 0.7;
+        ctx.globalAlpha = 0.18 * (1 - p);
+        ctx.fillStyle = '#6fa8ff';
         ctx.beginPath();
-        for (let k = 0; k < 28; k++) {
+        ctx.arc(px, py, e.r * TS, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.85 * (1 - p * 0.5);
+        ctx.strokeStyle = '#b8dcff';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        const drops = Math.min(260, Math.max(40, Math.round(e.r * e.r * 1.5)));
+        for (let k = 0; k < drops; k++) {
           const a = Math.random() * Math.PI * 2;
           const d = Math.sqrt(Math.random()) * e.r * TS;
           const sx = px + Math.cos(a) * d;
@@ -255,9 +267,14 @@ export class Renderer {
         ctx.stroke();
         ctx.globalAlpha = 1;
       } else if (e.type === 'bolt') {
+        ctx.globalAlpha = (1 - p) * 0.5;
+        ctx.fillStyle = '#fffbd0';
+        ctx.beginPath();
+        ctx.arc(px, py, (e.r || 1.5) * TS * (0.6 + p), 0, Math.PI * 2);
+        ctx.fill();
         ctx.globalAlpha = 1 - p;
         ctx.strokeStyle = '#fffbd0';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         let cy = py - 70;
         let cx = px + (Math.random() - 0.5) * 6;
