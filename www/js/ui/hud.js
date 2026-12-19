@@ -161,11 +161,13 @@ export function initHud(game, actions) {
       if (!h || h.dead) return '';
       const v = world.villages.get(h.villageId);
       const k = v ? world.kingdoms.get(v.kingdomId) : null;
+      const mate = h.partnerId ? world.humanById(h.partnerId) : null;
       return `<b>${h.name}</b> ${h.female ? '♀' : '♂'} · ${Math.floor(h.age)} años
         <div class="row"><span>Vida</span><i style="--p:${Math.max(0, h.hp)}%;--c:#e0584f"></i></div>
         <div class="row"><span>Hambre</span><i style="--p:${Math.min(100, h.hunger)}%;--c:#e0a83a"></i></div>
         <small>${TASKS[h.task] || h.task}${h.wood ? ' · 🪵 ' + h.wood : ''}${h.kills ? ' · ⚔️ ' + h.kills : ''}</small>
-        <small>${v ? v.name : 'Nómada'}${k ? ' · ' + k.name : ''}</small>`;
+        <small>${v ? v.name : 'Nómada'}${k ? ' · ' + k.name : ''}</small>
+        ${mate && !mate.dead ? `<small>💞 ${mate.name}</small>` : ''}`;
     }
     const v = world.villages.get(sel.id);
     if (!v) return '';
