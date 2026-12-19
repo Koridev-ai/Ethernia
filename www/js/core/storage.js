@@ -20,7 +20,7 @@ function fromBase64(text) {
   return bytes;
 }
 
-const HUMAN_FIELDS = ['id', 'x', 'y', 'female', 'age', 'maxAge', 'name', 'hp', 'hunger', 'wood', 'villageId', 'cooldown', 'kills', 'skin'];
+const HUMAN_FIELDS = ['id', 'x', 'y', 'female', 'age', 'maxAge', 'name', 'hp', 'hunger', 'wood', 'villageId', 'cooldown', 'kills', 'skin', 'partnerId', 'momId', 'dadId'];
 
 export function serializeWorld(world) {
   return {
@@ -66,7 +66,7 @@ export function deserializeWorld(data) {
   for (const o of data.humans) {
     const h = world.spawnHuman(o.x, o.y, { female: o.female, age: o.age });
     world.nextId--;
-    for (const f of HUMAN_FIELDS) h[f] = o[f];
+    for (const f of HUMAN_FIELDS) h[f] = o[f] ?? h[f];
   }
   world.nextId = data.nextId;
   return world;
