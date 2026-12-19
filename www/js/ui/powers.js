@@ -1,4 +1,4 @@
-import { T } from '../config.js';
+import { T, FOOD_MAX, FLAMMABLE } from '../config.js';
 
 export const CATEGORIES = [
   { id: 'humans', icon: '🧍', name: 'Humanos' },
@@ -39,10 +39,10 @@ function blast(w, x, y, killR, buildR, tileR) {
   });
   circle(w, x, y, Math.ceil(tileR), (tx, ty, i) => {
     const t = w.tiles[i];
-    if (t !== T.DEEP && t !== T.WATER) w.setTile(tx, ty, T.BURNT);
+    if (t === T.GRASS || t === T.FOREST || t === T.SAND) w.setTile(tx, ty, T.BURNT);
   });
   circle(w, x, y, Math.ceil(tileR) + 2, (tx, ty, i) => {
-    if (Math.random() < 0.25) w.igniteTile(i);
+    if ((FLAMMABLE[w.tiles[i]] > 0 || w.buildings.has(i)) && Math.random() < 0.25) w.igniteTile(i);
   });
   w.addEffect({ type: 'boom', x: x + 0.5, y: y + 0.5, r: killR }, 700);
 }
@@ -113,9 +113,11 @@ export const POWERS = [
     rate: 200,
     apply: (w, x, y, r) => {
       const radius = Math.max(r, 3) + 2;
+      const until = w.time + 35;
       circle(w, x, y, radius, (tx, ty, i) => {
         w.fires.delete(i);
-        w.food[i] = Math.min(1, w.food[i] + 0.3);
+        if (w.tiles[i] !== T.DEEP && w.tiles[i] !== T.WATER) w.wet.set(i, until);
+        w.food[i] = Math.min(FOOD_MAX[w.tiles[i]], w.food[i] + 0.3);
       });
       w.addEffect({ type: 'rain', x: x + 0.5, y: y + 0.5, r: radius }, 600);
     }
