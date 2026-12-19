@@ -21,7 +21,7 @@ export function updateFire(world, dt) {
       const ny = y + dy;
       if (!world.inBounds(nx, ny)) continue;
       const ni = world.idx(nx, ny);
-      if (world.fires.has(ni)) continue;
+      if (world.fires.has(ni) || world.isWet(ni)) continue;
       let chance = FLAMMABLE[world.tiles[ni]];
       if (world.buildings.has(ni)) chance = Math.max(chance, 0.5);
       if (chance > 0 && Math.random() < chance * dt * 1.2) {
