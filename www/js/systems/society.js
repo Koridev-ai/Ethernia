@@ -47,6 +47,9 @@ export function foundVillage(world, x, y) {
     pop: 0,
     adults: 0,
     houses: 0,
+    farms: 0,
+    granary: -1,
+    food: 0,
     empty: 0,
     bare: 0
   };
@@ -55,17 +58,25 @@ export function foundVillage(world, x, y) {
   return village;
 }
 
-export function placeHouse(world, h, x, y) {
+export function storageCap(village) {
+  return 20 + village.houses * 5;
+}
+
+export function placeHouse(world, h, x, y, type = 'house') {
   let village = world.villages.get(h.villageId);
   if (village && village.center && dist(village.center.x, village.center.y, x, y) > 22) village = null;
   if (!village) village = world.nearestVillage(x + 0.5, y + 0.5, 14);
+  if (!village && type !== 'house') return;
   if (!village) village = foundVillage(world, x, y);
   if (h.villageId !== village.id) {
     h.villageId = village.id;
     village.pop++;
   }
-  world.buildings.set(world.idx(x, y), { type: 'house', villageId: village.id, hp: 100 });
-  village.houses++;
+  const i = world.idx(x, y);
+  world.buildings.set(i, { type, villageId: village.id, hp: 100 });
+  if (type === 'house') village.houses++;
+  else if (type === 'farm') village.farms++;
+  else if (village.granary < 0) village.granary = i;
 }
 
 function removeVillage(world, village, message) {
@@ -84,6 +95,8 @@ function recount(world) {
     v.pop = 0;
     v.adults = 0;
     v.houses = 0;
+    v.farms = 0;
+    v.granary = -1;
   }
   world.nomads = 0;
 
@@ -106,8 +119,15 @@ function recount(world) {
       world.buildings.delete(i);
       continue;
     }
-    v.houses++;
+    if (b.type === 'farm') v.farms++;
+    else if (b.type === 'granary') {
+      if (v.granary < 0) v.granary = i;
+    } else v.houses++;
     if (!first.has(v.id)) first.set(v.id, i);
+  }
+
+  for (const v of world.villages.values()) {
+    v.food = v.granary < 0 ? 0 : Math.min(v.food || 0, storageCap(v));
   }
 
   for (const v of world.villages.values()) {
