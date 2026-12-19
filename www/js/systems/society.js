@@ -187,11 +187,56 @@ function endWar(world, k, enemy) {
   k.truce = world.time + 40;
 }
 
+function resolveWar(world, winner, loser, mode) {
+  const villages = [...world.villages.values()].filter((v) => v.kingdomId === loser.id);
+  if (mode === 'raze') {
+    for (const v of villages) removeVillage(world, v, `🔥 ${winner.name} arrasa`);
+    world.addLog(`💀 ${winner.name} aniquila a ${loser.name}`);
+  } else {
+    for (const v of villages) v.kingdomId = winner.id;
+    world.addLog(`🏴 ${winner.name} conquista a ${loser.name}`);
+  }
+  world.kingdoms.delete(loser.id);
+  winner.war = 0;
+  winner.aggressor = false;
+  winner.truce = world.time + 40;
+}
+
+function settleWar(world, a, b, strong, weak, ratio) {
+  const roll = Math.random();
+  if (ratio >= 1.5) {
+    if (roll < 0.25) return resolveWar(world, strong, weak, 'conquer');
+    if (roll < 0.3) return resolveWar(world, strong, weak, 'raze');
+    if (roll < 0.65) return endWar(world, a, b);
+  } else {
+    if (roll < 0.05) return resolveWar(world, strong, weak, 'conquer');
+    if (roll < 0.45) return endWar(world, a, b);
+  }
+  for (const k of [a, b]) {
+    k.war = 0;
+    k.aggressor = false;
+    k.truce = world.time + 10;
+  }
+  world.addLog(`🏳️ ${a.name} y ${b.name} dejan la guerra sin vencedor`);
+}
+
 function diplomacy(world) {
-  for (const k of world.kingdoms.values()) {
-    if (!k.war) continue;
+  for (const k of [...world.kingdoms.values()]) {
+    if (!k.war || !world.kingdoms.has(k.id)) continue;
     const enemy = world.kingdoms.get(k.war);
-    if (!enemy || enemy.war !== k.id || world.time > k.warEnds || k.pop < 4 || enemy.pop < 4) endWar(world, k, enemy);
+    if (!enemy || enemy.war !== k.id || k.pop < 4 || enemy.pop < 4) {
+      endWar(world, k, enemy);
+      continue;
+    }
+    if (k.id > enemy.id) continue;
+    const strong = k.pop >= enemy.pop ? k : enemy;
+    const weak = strong === k ? enemy : k;
+    const ratio = strong.pop / Math.max(1, weak.pop);
+    if (ratio >= 3.5) {
+      resolveWar(world, strong, weak, Math.random() < 0.15 ? 'raze' : 'conquer');
+    } else if (world.time > k.warEnds) {
+      settleWar(world, k, enemy, strong, weak, ratio);
+    }
   }
 
   const villages = [...world.villages.values()];
