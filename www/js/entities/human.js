@@ -14,6 +14,9 @@ export class Human {
     this.hunger = opts.hunger ?? 10 + Math.random() * 20;
     this.wood = 0;
     this.villageId = opts.villageId || 0;
+    this.partnerId = 0;
+    this.momId = opts.momId || 0;
+    this.dadId = opts.dadId || 0;
     this.cooldown = 5 + Math.random() * 10;
     this.attackCd = 0;
     this.think = Math.random() * 0.5;
