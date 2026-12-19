@@ -5,6 +5,7 @@ import { Renderer } from './render/renderer.js';
 import { POWER_MAP } from './ui/powers.js';
 import { setupInput } from './ui/input.js';
 import { initHud } from './ui/hud.js';
+import { initTitle } from './ui/title.js';
 import { saveSlot, loadSlot, AUTO_SLOT } from './core/storage.js';
 import { randomSeed } from './core/rng.js';
 
@@ -17,6 +18,7 @@ const game = {
   renderer: new Renderer(canvas, camera),
   paused: false,
   menuOpen: false,
+  playing: false,
   speedIdx: 0,
   toolId: 'human',
   brushIdx: 1,
@@ -36,6 +38,41 @@ function startWorld(world) {
 
 function newWorld(sizeKey, seed) {
   startWorld(new World(WORLD_SIZES[sizeKey] || WORLD_SIZES.mediano, seed));
+}
+
+function startBackdrop() {
+  const world = new World(WORLD_SIZES.pequeno, randomSeed());
+  let placed = 0;
+  for (let tries = 0; tries < 400 && placed < 4; tries++) {
+    const cx = 12 + Math.floor(Math.random() * (world.size - 24));
+    const cy = 12 + Math.floor(Math.random() * (world.size - 24));
+    if (!world.isWalkable(cx, cy)) continue;
+    for (let k = 0; k < 6; k++) {
+      const x = cx + (Math.random() - 0.5) * 3;
+      const y = cy + (Math.random() - 0.5) * 3;
+      if (world.isWalkable(Math.floor(x), Math.floor(y))) world.spawnHuman(x, y);
+    }
+    placed++;
+  }
+  for (let s = 0; s < 2000; s++) world.update(TIME.step);
+  startWorld(world);
+  camera.cover();
+}
+
+function beginPlay() {
+  game.playing = true;
+  game.paused = false;
+  game.selected = null;
+  hud.syncControls();
+}
+
+function toTitle() {
+  if (game.playing && game.world) saveSlot(AUTO_SLOT, game.world);
+  game.playing = false;
+  game.paused = false;
+  hud.syncControls();
+  startBackdrop();
+  title.open();
 }
 
 function select(tx, ty) {
@@ -85,6 +122,7 @@ function useTool(tx, ty, first) {
 
 const hud = initHud(game, {
   newWorld,
+  toTitle,
   save(slot) {
     if (game.world) saveSlot(slot, game.world);
   },
@@ -96,17 +134,31 @@ const hud = initHud(game, {
   }
 });
 
+const title = initTitle(game, {
+  create(sizeKey, seed) {
+    newWorld(sizeKey, seed);
+    beginPlay();
+  },
+  load(slot) {
+    const world = loadSlot(slot);
+    if (!world) return false;
+    startWorld(world);
+    beginPlay();
+    return true;
+  }
+});
+
 setupInput(canvas, game, useTool);
 
 window.addEventListener('resize', () => game.renderer.resize());
 game.renderer.resize();
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && game.world) saveSlot(AUTO_SLOT, game.world);
+  if (document.hidden && game.world && game.playing) saveSlot(AUTO_SLOT, game.world);
 });
 
-newWorld('mediano', randomSeed());
-hud.resetLogs();
+startBackdrop();
+title.open();
 
 let last = performance.now();
 let acc = 0;
@@ -127,7 +179,7 @@ function frame(now) {
     }
     if (steps >= 12) acc = 0;
     autoTimer += dt;
-    if (autoTimer > 60) {
+    if (autoTimer > 60 && game.playing) {
       autoTimer = 0;
       saveSlot(AUTO_SLOT, game.world);
     }
