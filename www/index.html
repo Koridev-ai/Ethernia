@@ -53,7 +53,57 @@
       <h2>Partidas</h2>
       <div id="m-slots"></div>
     </section>
+    <button id="m-title">Salir al menú principal</button>
     <button id="m-close" class="primary">Volver al juego</button>
+  </div>
+</div>
+
+<div id="title">
+  <div class="title-shell">
+    <header class="brand">
+      <h1>Ethernia</h1>
+      <p>Crea un mundo y observa cómo nace una civilización</p>
+    </header>
+
+    <div class="view on" data-view="main">
+      <button id="t-continue" class="big" hidden></button>
+      <button id="t-new" class="big">🌍 Nuevo mundo</button>
+      <button id="t-load" class="big">📂 Cargar partida</button>
+      <button id="t-help" class="big">❓ Cómo jugar</button>
+    </div>
+
+    <div class="view" data-view="new">
+      <h2>Nuevo mundo</h2>
+      <div id="t-sizes" class="sizes"></div>
+      <label>Semilla
+        <span class="seed">
+          <input id="t-seed" type="number" inputmode="numeric">
+          <button id="t-seed-random" type="button" aria-label="Semilla al azar">🎲</button>
+        </span>
+      </label>
+      <button id="t-create" class="big primary">Crear mundo</button>
+      <button class="back" data-back>← Atrás</button>
+    </div>
+
+    <div class="view" data-view="load">
+      <h2>Cargar partida</h2>
+      <div id="t-slots"></div>
+      <button class="back" data-back>← Atrás</button>
+    </div>
+
+    <div class="view" data-view="help">
+      <h2>Cómo jugar</h2>
+      <ul class="help">
+        <li>Elige una categoría y un poder abajo, luego toca o arrastra sobre el mapa.</li>
+        <li>Dos dedos para mover y hacer zoom. En PC: rueda para zoom y clic derecho para arrastrar.</li>
+        <li>🔍 Inspeccionar muestra la información de un humano o una aldea.</li>
+        <li>Pon humanos y míralos fundar aldeas, formar reinos y hacerse la guerra.</li>
+        <li>☰ abre el menú para guardar, cargar o volver aquí.</li>
+      </ul>
+      <button class="back" data-back>← Atrás</button>
+    </div>
+
+    <div id="t-note" role="status"></div>
   </div>
 </div>
 
