@@ -73,8 +73,10 @@ export const POWERS = [
     rate: 300,
     apply: (w, x, y) => {
       if (!w.isWalkable(x, y)) return;
-      w.spawnHuman(x + 0.3, y + 0.5, { female: false, age: 20 });
-      w.spawnHuman(x + 0.7, y + 0.5, { female: true, age: 20 });
+      const man = w.spawnHuman(x + 0.3, y + 0.5, { female: false, age: 20 });
+      const woman = w.spawnHuman(x + 0.7, y + 0.5, { female: true, age: 20 });
+      man.partnerId = woman.id;
+      woman.partnerId = man.id;
     }
   },
   {
