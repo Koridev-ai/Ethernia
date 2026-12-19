@@ -16,6 +16,7 @@ export class World {
     this.food = new Float32Array(size * size);
     for (let i = 0; i < this.food.length; i++) this.food[i] = FOOD_MAX[this.tiles[i]];
     this.fires = new Map();
+    this.wet = new Map();
     this.buildings = new Map();
     this.humans = [];
     this.byId = new Map();
@@ -80,8 +81,18 @@ export class World {
 
   igniteTile(i) {
     const def = TILE_DEFS[this.tiles[i]];
-    if (!def.walk || this.fires.has(i)) return;
+    if (!def.walk || this.fires.has(i) || this.isWet(i)) return;
     this.fires.set(i, 4 + Math.random() * 5);
+  }
+
+  isWet(i) {
+    const until = this.wet.get(i);
+    if (until === undefined) return false;
+    if (until <= this.time) {
+      this.wet.delete(i);
+      return false;
+    }
+    return true;
   }
 
   destroyBuilding(i) {
