@@ -159,17 +159,19 @@ function endWar(world, k, enemy) {
   if (enemy && enemy.war === k.id) {
     enemy.war = 0;
     enemy.aggressor = false;
+    enemy.truce = world.time + 40;
     world.addLog(`🕊️ Paz entre ${k.name} y ${enemy.name}`);
   }
   k.war = 0;
   k.aggressor = false;
+  k.truce = world.time + 40;
 }
 
 function diplomacy(world) {
   for (const k of world.kingdoms.values()) {
     if (!k.war) continue;
     const enemy = world.kingdoms.get(k.war);
-    if (!enemy || enemy.war !== k.id || world.time > k.warEnds) endWar(world, k, enemy);
+    if (!enemy || enemy.war !== k.id || world.time > k.warEnds || k.pop < 4 || enemy.pop < 4) endWar(world, k, enemy);
   }
 
   const villages = [...world.villages.values()];
@@ -194,7 +196,9 @@ function diplomacy(world) {
     return;
   }
 
-  if (d < 50 && a.pop >= 8 && b.pop >= 6 && Math.random() < 0.12) {
+  if (world.time < (ka.truce || 0) || world.time < (kb.truce || 0)) return;
+
+  if (d < 50 && a.pop >= 8 && b.pop >= 6 && ka.pop >= kb.pop * 0.7 && Math.random() < 0.12) {
     const end = world.time + 60 + Math.random() * 60;
     ka.war = kb.id;
     kb.war = ka.id;
