@@ -30,8 +30,11 @@ function terrainPower(id, tile, name, icon) {
   };
 }
 
-function blastScale(w) {
-  return Math.min(1.6, Math.max(0.7, w.size / 160));
+const BRUSH_POWER = [0.7, 1, 1.4, 2];
+
+function blastScale(w, game) {
+  const mapScale = Math.min(1.6, Math.max(0.7, w.size / 160));
+  return mapScale * BRUSH_POWER[game ? game.brushIdx : 1];
 }
 
 function blast(w, x, y, killR, buildR, tileR) {
@@ -48,7 +51,7 @@ function blast(w, x, y, killR, buildR, tileR) {
   circle(w, x, y, Math.ceil(tileR) + 2, (tx, ty, i) => {
     if ((FLAMMABLE[w.tiles[i]] > 0 || w.buildings.has(i)) && Math.random() < 0.25) w.igniteTile(i);
   });
-  w.addEffect({ type: 'boom', x: x + 0.5, y: y + 0.5, r: killR }, 700);
+  w.addEffect({ type: 'boom', x: x + 0.5, y: y + 0.5, r: killR }, 1100);
 }
 
 export const POWERS = [
@@ -123,7 +126,7 @@ export const POWERS = [
         if (w.tiles[i] !== T.DEEP && w.tiles[i] !== T.WATER) w.wet.set(i, until);
         w.food[i] = Math.min(FOOD_MAX[w.tiles[i]], w.food[i] + 0.3);
       });
-      w.addEffect({ type: 'rain', x: x + 0.5, y: y + 0.5, r: radius }, 600);
+      w.addEffect({ type: 'rain', x: x + 0.5, y: y + 0.5, r: radius }, 1500);
     }
   },
   {
@@ -132,11 +135,12 @@ export const POWERS = [
     icon: '⚡',
     name: 'Rayo',
     rate: 250,
-    apply: (w, x, y) => {
+    apply: (w, x, y, r, game) => {
+      const power = BRUSH_POWER[game ? game.brushIdx : 1];
       w.rebuildGrid();
-      for (const h of w.queryHumans(x + 0.5, y + 0.5, 1.5)) w.kill(h);
-      w.igniteTile(w.idx(x, y));
-      w.addEffect({ type: 'bolt', x: x + 0.5, y: y + 0.5 }, 350);
+      for (const h of w.queryHumans(x + 0.5, y + 0.5, 1.5 * power)) w.kill(h);
+      circle(w, x, y, Math.floor(r / 2), (tx, ty, i) => w.igniteTile(i));
+      w.addEffect({ type: 'bolt', x: x + 0.5, y: y + 0.5, r: 1.5 * power }, 550);
     }
   },
   {
@@ -145,8 +149,8 @@ export const POWERS = [
     icon: '💣',
     name: 'Bomba',
     once: true,
-    apply: (w, x, y) => {
-      const s = blastScale(w);
+    apply: (w, x, y, r, game) => {
+      const s = blastScale(w, game);
       blast(w, x, y, Math.round(6 * s), Math.round(5 * s), Math.round(3 * s));
     }
   },
@@ -156,8 +160,8 @@ export const POWERS = [
     icon: '☄️',
     name: 'Meteorito',
     once: true,
-    apply: (w, x, y) => {
-      const s = blastScale(w);
+    apply: (w, x, y, r, game) => {
+      const s = blastScale(w, game);
       blast(w, x, y, Math.round(12 * s), Math.round(10 * s), Math.round(7 * s));
     }
   },
