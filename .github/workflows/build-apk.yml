@@ -1,9 +1,6 @@
 name: Compilar APK
 
 on:
-  push:
-    branches: [main, master]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -40,14 +37,18 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Renombrar APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Ethernia.apk
+
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: Ethernia-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Ethernia.apk
 
       - name: Publicar en Releases
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: v${{ github.run_number }}
+          name: Ethernia v${{ github.run_number }}
+          files: Ethernia.apk
