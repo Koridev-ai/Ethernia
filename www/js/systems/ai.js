@@ -1,5 +1,5 @@
 import { TILE_DEFS, HUMAN, TIME } from '../config.js';
-import { placeHouse } from './society.js';
+import { placeHouse, storageCap } from './society.js';
 import { findPath, lineClear } from './pathfinding.js';
 
 function speedOf(h) {
@@ -156,6 +156,42 @@ function nearestEnemy(world, h, kingdom, x, y, radius) {
   return best;
 }
 
+function seekGranary(world, h, village) {
+  if (!village || village.granary < 0 || village.food < 1) return false;
+  const gx = (village.granary % world.size) + 0.5;
+  const gy = Math.floor(village.granary / world.size) + 0.5;
+  if (Math.hypot(gx - h.x, gy - h.y) > 40) return false;
+  setTarget(world, h, 'eat', village.granary);
+  return true;
+}
+
+function farmsNeeded(village) {
+  return Math.ceil(village.pop / 12);
+}
+
+function wantedBuilding(village) {
+  const needHouse = !village || village.pop >= village.houses * HUMAN.perHouse;
+  if (!village) return needHouse ? 'house' : null;
+  if (village.granary < 0 && village.houses >= 3) return 'granary';
+  const needFarm = village.granary >= 0 && village.farms < farmsNeeded(village);
+  if (needFarm && (!needHouse || Math.random() < 0.5)) return 'farm';
+  return needHouse ? 'house' : null;
+}
+
+function nearestFarm(world, h, villageId) {
+  let best = -1;
+  let bd = Infinity;
+  for (const [i, b] of world.buildings) {
+    if (b.type !== 'farm' || b.villageId !== villageId || b.ready > world.time) continue;
+    const d = ((i % world.size) + 0.5 - h.x) ** 2 + (Math.floor(i / world.size) + 0.5 - h.y) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
 function seekEnemy(world, h, kingdom, village) {
   let best = nearestEnemy(world, h, kingdom, h.x, h.y, 9);
   if (!best && village && village.center) best = nearestEnemy(world, h, kingdom, village.center.x, village.center.y, 16);
@@ -220,6 +256,7 @@ function breed(world, h, village) {
   const mate = partnerOf(world, h);
   if (!mate || mate.cooldown > 0 || mate.hunger >= 65 || mate.age >= 65 || Math.hypot(mate.x - h.x, mate.y - h.y) > 8) return;
   const room = village ? village.pop < village.houses * HUMAN.perHouse + 2 : world.nomads < 24;
+  if (world.humans.length >= world.size * world.size * HUMAN.densityMax) return;
   if (!room || Math.random() > 0.6) return;
   world.spawnHuman(h.x, h.y, { age: 0, villageId: h.villageId, momId: h.id, dadId: mate.id });
   h.cooldown = HUMAN.femaleCooldown;
@@ -297,8 +334,9 @@ function decide(world, h, onFire) {
     h.raidVillage = 0;
   }
 
-  const committed = h.task === 'food' || h.task === 'wood' || h.task === 'build' || h.task === 'fight' || h.task === 'flee';
-  if (committed && !(h.hunger > 80 && h.task !== 'food' && h.task !== 'flee')) return;
+  const committed = h.task === 'food' || h.task === 'eat' || h.task === 'wood' || h.task === 'build' || h.task === 'farm' || h.task === 'fight' || h.task === 'flee';
+  const eating = h.task === 'food' || h.task === 'eat' || h.task === 'flee';
+  if (committed && !(h.hunger > 80 && !eating)) return;
 
   if (atWar && !soldier) {
     const threat = nearestEnemy(world, h, kingdom, h.x, h.y, 5);
@@ -308,6 +346,8 @@ function decide(world, h, onFire) {
     }
   }
 
+  const vulnerable = !h.adult || h.age > 60;
+  if ((h.hunger > 80 || (h.hunger > 45 && vulnerable)) && seekGranary(world, h, village)) return;
   if (h.hunger > 80) {
     if (seekFood(world, h, 14)) return;
     if (seekFood(world, h, 32)) return;
@@ -315,16 +355,18 @@ function decide(world, h, onFire) {
   }
   if (atWar && soldier && seekEnemy(world, h, kingdom, village)) return;
   if (h.hunger > 45 && seekFood(world, h, 14)) return;
+  if (h.hunger > 45 && seekGranary(world, h, village)) return;
 
   seekPartner(world, h);
   breed(world, h, village);
 
   if (h.adult && !(atWar && soldier) && Math.random() < 0.4) {
-    const needHouse = !village || village.pop >= village.houses * HUMAN.perHouse;
-    if (needHouse) {
-      if (h.wood >= HUMAN.houseWood) {
+    const kind = wantedBuilding(village);
+    if (kind) {
+      if (h.wood >= HUMAN.buildWood[kind]) {
         const spot = pickBuildSpot(world, h, village);
         if (spot >= 0) {
+          h.buildKind = kind;
           setTarget(world, h, 'build', spot);
           return;
         }
@@ -335,6 +377,14 @@ function decide(world, h, onFire) {
           return;
         }
       }
+    }
+  }
+
+  if (h.adult && village && village.granary >= 0 && village.farms > 0 && village.food < storageCap(village) && !(atWar && soldier) && Math.random() < 0.3) {
+    const farm = nearestFarm(world, h, village.id);
+    if (farm >= 0) {
+      setTarget(world, h, 'farm', farm);
+      return;
     }
   }
 
@@ -357,10 +407,28 @@ function finish(world, h) {
     }
   } else if (h.task === 'build') {
     const home = world.villages.get(h.villageId);
-    const needed = !home || home.pop >= home.houses * HUMAN.perHouse;
-    if (needed && h.wood >= HUMAN.houseWood && world.canBuild(x, y)) {
-      placeHouse(world, h, x, y);
-      h.wood -= HUMAN.houseWood;
+    const kind = h.buildKind;
+    let needed;
+    if (kind === 'granary') needed = !!home && home.granary < 0;
+    else if (kind === 'farm') needed = !!home && home.granary >= 0 && home.farms < farmsNeeded(home);
+    else needed = !home || home.pop >= home.houses * HUMAN.perHouse;
+    const cost = HUMAN.buildWood[kind];
+    if (needed && h.wood >= cost && world.canBuild(x, y)) {
+      placeHouse(world, h, x, y, kind);
+      h.wood -= cost;
+    }
+  } else if (h.task === 'farm') {
+    const home = world.villages.get(h.villageId);
+    const farm = world.buildings.get(i);
+    if (home && home.granary >= 0 && farm && farm.type === 'farm' && !(farm.ready > world.time)) {
+      home.food = Math.min(storageCap(home), home.food + HUMAN.farmYield);
+      farm.ready = world.time + HUMAN.farmCooldown;
+    }
+  } else if (h.task === 'eat') {
+    const home = world.villages.get(h.villageId);
+    if (home && home.granary >= 0 && home.food >= 1) {
+      home.food -= 1;
+      h.hunger = Math.max(0, h.hunger - HUMAN.ration);
     }
   }
 
@@ -372,6 +440,8 @@ function arrive(h) {
   if (h.task === 'food') h.busy = 1;
   else if (h.task === 'wood') h.busy = 1.6;
   else if (h.task === 'build') h.busy = 3;
+  else if (h.task === 'farm') h.busy = 2.5;
+  else if (h.task === 'eat') h.busy = 1;
   else {
     h.busy = 0.5 + Math.random() * 1.5;
     h.task = 'idle';
