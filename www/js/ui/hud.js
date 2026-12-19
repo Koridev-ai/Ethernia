@@ -175,7 +175,8 @@ export function initHud(game, actions) {
     const enemy = k && k.war ? world.kingdoms.get(k.war) : null;
     return `<b>${v.name}</b>
       <small>${k ? k.name : ''}</small>
-      <small>👥 ${v.pop} · 🏠 ${v.houses}</small>
+      <small>👥 ${v.pop} · 🏠 ${v.houses} · 🌾 ${v.farms || 0}</small>
+      ${v.granary >= 0 ? `<small>🍞 Almacén: ${Math.floor(v.food)}</small>` : ''}
       ${enemy ? `<small>⚔️ En guerra con ${enemy.name}</small>` : ''}`;
   };
 
