@@ -30,6 +30,10 @@ function terrainPower(id, tile, name, icon) {
   };
 }
 
+function blastScale(w) {
+  return Math.min(1.6, Math.max(0.7, w.size / 160));
+}
+
 function blast(w, x, y, killR, buildR, tileR) {
   w.rebuildGrid();
   for (const h of w.queryHumans(x + 0.5, y + 0.5, killR)) w.kill(h);
@@ -141,7 +145,10 @@ export const POWERS = [
     icon: '💣',
     name: 'Bomba',
     once: true,
-    apply: (w, x, y) => blast(w, x, y, 4, 3, 2)
+    apply: (w, x, y) => {
+      const s = blastScale(w);
+      blast(w, x, y, Math.round(6 * s), Math.round(5 * s), Math.round(3 * s));
+    }
   },
   {
     id: 'meteor',
@@ -149,7 +156,10 @@ export const POWERS = [
     icon: '☄️',
     name: 'Meteorito',
     once: true,
-    apply: (w, x, y) => blast(w, x, y, 6, 5, 4)
+    apply: (w, x, y) => {
+      const s = blastScale(w);
+      blast(w, x, y, Math.round(12 * s), Math.round(10 * s), Math.round(7 * s));
+    }
   },
   {
     id: 'pan',
