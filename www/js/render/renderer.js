@@ -160,12 +160,30 @@ export class Renderer {
       if (px < x0 || px > x1 || py < y0 || py > y1) continue;
       const v = world.villages.get(b.villageId);
       const k = v ? world.kingdoms.get(v.kingdomId) : null;
-      ctx.fillStyle = '#ead9b0';
-      ctx.fillRect(px + 1, py + 3, 6, 4);
-      ctx.fillStyle = k ? k.color : '#9a6a44';
-      ctx.fillRect(px + 0.5, py + 1.5, 7, 2.5);
-      ctx.fillStyle = '#4a3322';
-      ctx.fillRect(px + 3.5, py + 5, 1.5, 2);
+      if (b.type === 'farm') {
+        ctx.fillStyle = '#7a5a2e';
+        ctx.fillRect(px + 0.5, py + 1, 7, 6.5);
+        ctx.fillStyle = '#b7d94c';
+        ctx.fillRect(px + 1, py + 2, 6, 1);
+        ctx.fillRect(px + 1, py + 4, 6, 1);
+        ctx.fillRect(px + 1, py + 6, 6, 1);
+      } else if (b.type === 'granary') {
+        ctx.fillStyle = '#c9a66b';
+        ctx.fillRect(px + 1, py + 2.5, 6, 5);
+        ctx.fillStyle = k ? k.color : '#9a6a44';
+        ctx.fillRect(px + 0.5, py + 0.5, 7, 2);
+        ctx.fillStyle = '#f2c14e';
+        ctx.fillRect(px + 2, py + 4, 4, 1);
+        ctx.fillStyle = '#4a3322';
+        ctx.fillRect(px + 3.5, py + 5.5, 1.5, 2);
+      } else {
+        ctx.fillStyle = '#ead9b0';
+        ctx.fillRect(px + 1, py + 3, 6, 4);
+        ctx.fillStyle = k ? k.color : '#9a6a44';
+        ctx.fillRect(px + 0.5, py + 1.5, 7, 2.5);
+        ctx.fillStyle = '#4a3322';
+        ctx.fillRect(px + 3.5, py + 5, 1.5, 2);
+      }
       if (b.hp < 100) {
         ctx.fillStyle = '#ff4d4d';
         ctx.fillRect(px + 1, py, 6 * (b.hp / 100), 1);
