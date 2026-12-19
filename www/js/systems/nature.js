@@ -23,8 +23,8 @@ export function updateNature(world, dt) {
     const y = Math.floor(i / size);
 
     if (tile === T.BURNT) {
-      if (Math.random() < 0.15) world.setTile(x, y, T.GRASS);
-    } else if (tile === T.GRASS && !world.buildings.has(i) && Math.random() < 0.03) {
+      if (Math.random() < 0.5) world.setTile(x, y, T.GRASS);
+    } else if (tile === T.GRASS && !world.buildings.has(i) && Math.random() < 0.1) {
       for (const [dx, dy] of DIRS) {
         const nx = x + dx;
         const ny = y + dy;
