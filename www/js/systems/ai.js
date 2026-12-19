@@ -190,19 +190,38 @@ function pickBuildSpot(world, h, village) {
   return -1;
 }
 
+function partnerOf(world, h) {
+  if (!h.partnerId) return null;
+  const p = world.humanById(h.partnerId);
+  if (!p || p.dead || p.partnerId !== h.id) {
+    h.partnerId = 0;
+    return null;
+  }
+  return p;
+}
+
+function related(a, b) {
+  return a.id === b.momId || a.id === b.dadId || b.id === a.momId || b.id === a.dadId || (a.momId && a.momId === b.momId) || (a.dadId && a.dadId === b.dadId);
+}
+
+function seekPartner(world, h) {
+  if (h.partnerId || !h.adult || h.age > 50) return;
+  for (const m of world.queryHumans(h.x, h.y, 8)) {
+    if (m === h || m.female === h.female || !m.adult || m.age > 50 || Math.abs(m.age - h.age) > 15) continue;
+    if (m.villageId !== h.villageId || partnerOf(world, m) || related(h, m)) continue;
+    h.partnerId = m.id;
+    m.partnerId = h.id;
+    return;
+  }
+}
+
 function breed(world, h, village) {
   if (!h.adult || !h.female || h.age > 42 || h.cooldown > 0 || h.hunger > 55) return;
-  let mate = null;
-  for (const m of world.queryHumans(h.x, h.y, 5)) {
-    if (m !== h && !m.female && m.adult && m.age < 65 && m.cooldown <= 0 && m.hunger < 65 && m.villageId === h.villageId) {
-      mate = m;
-      break;
-    }
-  }
-  if (!mate) return;
+  const mate = partnerOf(world, h);
+  if (!mate || mate.cooldown > 0 || mate.hunger >= 65 || mate.age >= 65 || Math.hypot(mate.x - h.x, mate.y - h.y) > 8) return;
   const room = village ? village.pop < village.houses * HUMAN.perHouse + 2 : world.nomads < 24;
   if (!room || Math.random() > 0.6) return;
-  world.spawnHuman(h.x, h.y, { age: 0, villageId: h.villageId });
+  world.spawnHuman(h.x, h.y, { age: 0, villageId: h.villageId, momId: h.id, dadId: mate.id });
   h.cooldown = HUMAN.femaleCooldown;
   mate.cooldown = HUMAN.maleCooldown;
   world.stats.births++;
@@ -214,9 +233,19 @@ function wander(world, h, village) {
   let cx = h.x;
   let cy = h.y;
   let r = 6;
+  const guardian = h.adult ? null : [world.humanById(h.momId), world.humanById(h.dadId)].find((p) => p && !p.dead);
+  const partner = partnerOf(world, h);
   if (h.hunger > 80) r = 30;
   else if (h.hunger > 45) r = 18;
-  else if (village && village.center) {
+  else if (guardian) {
+    cx = guardian.x;
+    cy = guardian.y;
+    r = 3;
+  } else if (partner && Math.hypot(partner.x - h.x, partner.y - h.y) > 4) {
+    cx = partner.x;
+    cy = partner.y;
+    r = 2.5;
+  } else if (village && village.center) {
     const d = Math.hypot(village.center.x - h.x, village.center.y - h.y);
     if (d > 10) {
       cx = village.center.x;
@@ -287,6 +316,7 @@ function decide(world, h, onFire) {
   if (atWar && soldier && seekEnemy(world, h, kingdom, village)) return;
   if (h.hunger > 45 && seekFood(world, h, 14)) return;
 
+  seekPartner(world, h);
   breed(world, h, village);
 
   if (h.adult && !(atWar && soldier) && Math.random() < 0.4) {
